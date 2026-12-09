@@ -154,7 +154,14 @@
   }
   .kpi-sub {
     font-size: 12px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .kpi-desc {
+    font-size: 11.5px;
     color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.35;
   }
 
   .charts-grid {
@@ -645,22 +652,26 @@ function render() {
     <div class="kpi-card">
       <div class="kpi-title">Variación Pura (Canasta Fija)</div>
       <div class="kpi-value" style="color:${varTotal == null ? 'var(--navy)' : varColor(varTotal)}">${fmtPct(varTotal)}</div>
-      <div class="kpi-sub">Sep → Nov 2026 (sin distorsión de mix)</div>
+      <div class="kpi-sub">Sep → Nov 2026</div>
+      <div class="kpi-desc">Cambio real de tarifa manteniendo fijos los envíos de septiembre (sin efecto peso ni mix).</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-title">Tarifa Prom. Canasta Base</div>
       <div class="kpi-value">${fmtARS(tBase)}</div>
       <div class="kpi-sub">A precios de Nov: <strong>${fmtARS(tNov)}</strong></div>
+      <div class="kpi-desc">Tarifa promedio por envío en Sep vs. cuánto saldría ese mismo envío a tarifa de Nov.</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-title">Clientes Comparables</div>
       <div class="kpi-value">${fmtInt(clients.length)}</div>
       <div class="kpi-sub">${fmtInt(comSegs)} segmentos comunes Sep–Nov</div>
+      <div class="kpi-desc">Clientes y combinaciones exactas (Zona + Tramo + Contrato) activas en ambos meses.</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-title">Volumen en Canasta</div>
       <div class="kpi-value">${fmtInt(esTot)}</div>
       <div class="kpi-sub">Envíos Sep · Nov: ${fmtInt(enTot)}</div>
+      <div class="kpi-desc">Total de envíos incluidos dentro de los segmentos comparables en septiembre y noviembre.</div>
     </div>
   `;
 
