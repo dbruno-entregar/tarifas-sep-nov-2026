@@ -64,9 +64,9 @@
     color: #e2e8f0;
   }
   main {
-    max-width: 1400px;
+    max-width: 1540px;
     margin: 0 auto;
-    padding: 24px 32px 48px;
+    padding: 20px 24px 44px;
   }
   .filters-bar {
     background: var(--card);
@@ -262,7 +262,7 @@
 
   .table-wrap {
     overflow-x: auto;
-    max-height: 520px;
+    max-height: 540px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -270,7 +270,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12.5px;
+    font-size: 12px;
   }
   thead th {
     position: sticky;
@@ -279,19 +279,23 @@
     color: var(--navy);
     font-weight: 700;
     text-align: left;
-    padding: 10px 12px;
+    padding: 9px 7px;
     border-bottom: 2px solid var(--border);
     cursor: pointer;
-    white-space: nowrap;
+    white-space: normal;
+    line-height: 1.25;
     user-select: none;
+    z-index: 3;
   }
   thead th:hover { background: #eef2f7; }
   #tblClientes thead th[title], #tblDetalle thead th[title] { cursor: help; text-decoration: underline dotted #94a3b8; text-underline-offset: 3px; }
   tbody td {
-    padding: 8px 12px;
+    padding: 7px 7px;
     border-bottom: 1px solid #f1f5f9;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: break-word;
   }
+  #tblDetalle .num { white-space: nowrap; }
   tbody tr:hover { background: #f8fafc; }
   tbody tr.clickable { cursor: pointer; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -441,18 +445,18 @@
             <tr>
               <th data-dcol="0" title="Nombre del cliente facturado.">Cliente</th>
               <th data-dcol="1" title="Zona geográfica de destino (ej. Caba, Zona 1, Zona 2, etc.).">Zona</th>
-              <th data-dcol="2" title="Rango de peso tarifario del envío (ej. AMBA - Hasta 3 kg, Interior - 2 a 5 kg).">Tramo_Tarifario</th>
+              <th data-dcol="2" title="Rango de peso tarifario del envío (ej. AMBA - Hasta 3 kg, Interior - 2 a 5 kg).">Tramo</th>
               <th data-dcol="3" title="Modalidad de servicio: Same Day, Next Day o Mercado Flex.">Contrato</th>
-              <th data-dcol="4" title="Peso exacto en kg para tramos excedentes (&gt;80 kg en AMBA o &gt;25 kg en Interior). Muestra &quot;—&quot; en tramos con tope fijo." class="num">PesoComp (Kg)</th>
+              <th data-dcol="4" title="Peso exacto en kg para tramos excedentes (&gt;80 kg en AMBA o &gt;25 kg en Interior). Muestra &quot;—&quot; en tramos con tope fijo." class="num">Peso (Kg)</th>
               <th data-dcol="5" title="Cantidad de envíos depurados registrados en septiembre 2026." class="num">Env. Sep</th>
               <th data-dcol="6" title="Tarifa Modal de septiembre 2026: precio exacto al que salió la mayor cantidad de envíos en el mes." class="num">Tarifa Sep</th>
               <th data-dcol="8" title="Cantidad de envíos depurados registrados en octubre 2026." class="num">Env. Oct</th>
               <th data-dcol="9" title="Tarifa Modal de octubre 2026: precio exacto al que salió la mayor cantidad de envíos en el mes." class="num">Tarifa Oct</th>
               <th data-dcol="11" title="Cantidad de envíos depurados registrados en noviembre 2026." class="num">Env. Nov</th>
               <th data-dcol="12" title="Tarifa Modal de noviembre 2026: precio exacto al que salió la mayor cantidad de envíos en el mes." class="num">Tarifa Nov</th>
-              <th data-dcol="vso" title="Variación porcentual de la tarifa modal entre septiembre y octubre 2026." class="num">Var % Sep–Oct</th>
-              <th data-dcol="von" title="Variación porcentual de la tarifa modal entre octubre y noviembre 2026." class="num">Var % Oct–Nov</th>
-              <th data-dcol="vsn" title="Variación porcentual pura de la tarifa modal entre septiembre y noviembre 2026." class="num">Var % Sep–Nov</th>
+              <th data-dcol="vso" title="Variación porcentual de la tarifa modal entre septiembre y octubre 2026." class="num">Var Sep–Oct</th>
+              <th data-dcol="von" title="Variación porcentual de la tarifa modal entre octubre y noviembre 2026." class="num">Var Oct–Nov</th>
+              <th data-dcol="vsn" title="Variación porcentual pura de la tarifa modal entre septiembre y noviembre 2026." class="num">Var Sep–Nov</th>
             </tr>
           </thead>
           <tbody></tbody>
