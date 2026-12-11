@@ -536,23 +536,32 @@ cliSet.forEach(c => {
   fCliente.appendChild(o);
 });
 
-// Populate Zona dropdown
-const zonaSet = Array.from(new Set(RAW.map(r => r[1]))).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
-const fZona = document.getElementById('fZona');
-zonaSet.forEach(z => {
-  const o = document.createElement('option');
-  o.value = z; o.textContent = z;
-  fZona.appendChild(o);
-});
+// Populate Zona and Tramo dropdowns respecting selected Region
+function refreshRegionDependents() {
+  const base = state.region === 'ALL' ? RAW : RAW.filter(r => r[2].startsWith(state.region));
 
-// Populate Tramo dropdown
-const tramoSet = Array.from(new Set(RAW.map(r => r[2]))).sort();
-const fTramo = document.getElementById('fTramo');
-tramoSet.forEach(t => {
-  const o = document.createElement('option');
-  o.value = t; o.textContent = t;
-  fTramo.appendChild(o);
-});
+  const zonas = Array.from(new Set(base.map(r => r[1]))).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  const fZona = document.getElementById('fZona');
+  fZona.innerHTML = '<option value="ALL">Todas las zonas</option>';
+  zonas.forEach(z => {
+    const o = document.createElement('option');
+    o.value = z; o.textContent = z;
+    fZona.appendChild(o);
+  });
+  if (state.zona !== 'ALL' && !zonas.includes(state.zona)) state.zona = 'ALL';
+  fZona.value = state.zona;
+
+  const tramos = Array.from(new Set(base.map(r => r[2]))).sort();
+  const fTramo = document.getElementById('fTramo');
+  fTramo.innerHTML = '<option value="ALL">Todos los tramos</option>';
+  tramos.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t; o.textContent = t;
+    fTramo.appendChild(o);
+  });
+  if (state.tramo !== 'ALL' && !tramos.includes(state.tramo)) state.tramo = 'ALL';
+  fTramo.value = state.tramo;
+}
 
 let state = {
   cliente: 'ALL',
@@ -569,6 +578,8 @@ let state = {
   page: 1,
   pageSize: 100
 };
+
+refreshRegionDependents();
 
 function detailVal(r, col) {
   if (col === 'vso') return (r[6] && r[9]) ? (r[9] - r[6]) / r[6] * 100 : null;
@@ -829,7 +840,7 @@ function switchTab(tab) {
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 document.getElementById('fCliente').addEventListener('change', e => { state.cliente = e.target.value; state.page = 1; render(); });
 document.getElementById('fContrato').addEventListener('change', e => { state.contrato = e.target.value; state.page = 1; render(); });
-document.getElementById('fRegion').addEventListener('change', e => { state.region = e.target.value; state.page = 1; render(); });
+document.getElementById('fRegion').addEventListener('change', e => { state.region = e.target.value; refreshRegionDependents(); state.page = 1; render(); });
 document.getElementById('fZona').addEventListener('change', e => { state.zona = e.target.value; state.page = 1; render(); });
 document.getElementById('fTramo').addEventListener('change', e => { state.tramo = e.target.value; state.page = 1; render(); });
 document.getElementById('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; render(); });
@@ -838,8 +849,7 @@ document.getElementById('btnReset').addEventListener('click', () => {
   document.getElementById('fCliente').value = 'ALL';
   document.getElementById('fContrato').value = 'ALL';
   document.getElementById('fRegion').value = 'ALL';
-  document.getElementById('fZona').value = 'ALL';
-  document.getElementById('fTramo').value = 'ALL';
+  refreshRegionDependents();
   document.getElementById('fSearch').value = '';
   render();
 });
