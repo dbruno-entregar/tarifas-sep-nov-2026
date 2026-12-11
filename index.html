@@ -394,6 +394,11 @@
           <div class="panel-sub">Muestra los 15 clientes con más envíos, ordenados de mayor suba a mayor baja comparando exactamente los mismos tramos y zonas.</div>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);align-items:center;">
+          <select id="fTopSign" style="padding:5px 9px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text);background:#fff;font-weight:600;">
+            <option value="ALL">Todos</option>
+            <option value="POS">Solo subas (+)</option>
+            <option value="NEG">Solo bajas (-)</option>
+          </select>
           <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#059669;display:inline-block;"></span>Suba (&gt; +0,2%)</span>
           <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#64748b;display:inline-block;"></span>Sin cambio (±0,2%)</span>
           <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#dc2626;display:inline-block;"></span>Baja (&lt; -0,2%)</span>
@@ -570,6 +575,7 @@ let state = {
   zona: 'ALL',
   tramo: 'ALL',
   search: '',
+  topSign: 'ALL',
   tab: 'clientes',
   sortCol: 'es',
   sortDir: -1,
@@ -686,11 +692,14 @@ function render() {
     </div>
   `;
 
-  // Top 15 clients by volume, sorted by variation descending
-  const top15 = [...clients]
+  // Top 15 clients by volume, filtered by sign if selected, sorted by variation
+  let poolTop = clients;
+  if (state.topSign === 'POS') poolTop = clients.filter(c => c.vpct > 0.2);
+  else if (state.topSign === 'NEG') poolTop = clients.filter(c => c.vpct < -0.2);
+  const top15 = [...poolTop]
     .sort((a, b) => (b.es + b.en) - (a.es + a.en))
     .slice(0, 15)
-    .sort((a, b) => b.vpct - a.vpct);
+    .sort((a, b) => state.topSign === 'NEG' ? a.vpct - b.vpct : b.vpct - a.vpct);
   const maxAbs = Math.max(5, ...top15.map(c => Math.abs(c.vpct)));
   document.getElementById('chartTopClients').innerHTML = top15.map(c => {
     const w = Math.min(100, Math.abs(c.vpct) / maxAbs * 100);
@@ -844,6 +853,7 @@ document.getElementById('fRegion').addEventListener('change', e => { state.regio
 document.getElementById('fZona').addEventListener('change', e => { state.zona = e.target.value; state.page = 1; render(); });
 document.getElementById('fTramo').addEventListener('change', e => { state.tramo = e.target.value; state.page = 1; render(); });
 document.getElementById('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; render(); });
+document.getElementById('fTopSign').addEventListener('change', e => { state.topSign = e.target.value; render(); });
 document.getElementById('btnReset').addEventListener('click', () => {
   state.cliente = 'ALL'; state.contrato = 'ALL'; state.region = 'ALL'; state.zona = 'ALL'; state.tramo = 'ALL'; state.search = ''; state.page = 1;
   document.getElementById('fCliente').value = 'ALL';
