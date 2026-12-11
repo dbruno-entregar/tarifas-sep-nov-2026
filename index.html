@@ -364,6 +364,22 @@
 
 <main>
   <div class="filters-bar">
+    <div class="filter-group" style="min-width:130px;max-width:165px;">
+      <label>Mes Base</label>
+      <select id="fMesBase">
+        <option value="sep" selected>Septiembre</option>
+        <option value="oct">Octubre</option>
+        <option value="nov">Noviembre</option>
+      </select>
+    </div>
+    <div class="filter-group" style="min-width:130px;max-width:165px;">
+      <label>Mes Comparación</label>
+      <select id="fMesComp">
+        <option value="sep">Septiembre</option>
+        <option value="oct">Octubre</option>
+        <option value="nov" selected>Noviembre</option>
+      </select>
+    </div>
     <div class="filter-group">
       <label>Cliente</label>
       <select id="fCliente">
@@ -413,7 +429,7 @@
     <div class="panel" style="margin-bottom:0">
       <div class="panel-header">
         <div>
-          <h2>Top 15 Clientes por Volumen — Variación Pura Sep–Nov (Mayor a Menor)</h2>
+          <h2 id="titleTopClients">Top 15 Clientes por Volumen — Variación Pura Sep–Nov (Mayor a Menor)</h2>
           <div class="panel-sub">Muestra los 15 clientes con más envíos, ordenados de mayor suba a mayor baja comparando exactamente los mismos tramos y zonas.</div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;width:100%;margin-top:6px;">
@@ -440,7 +456,7 @@
       </div>
       <div id="chartContracts"></div>
       <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
-      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px;">Distribución de segmentos comunes (Sep–Nov)</div>
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px;" id="titleDist">Distribución de segmentos comunes (Sep–Nov)</div>
       <div class="panel-sub" style="margin-bottom:10px;">Cantidad de combinaciones comparables (Cliente + Zona + Tramo + Contrato) que subieron (&gt;0,5%), quedaron estables (±0,5%) o bajaron (&lt;-0,5%).</div>
       <div id="chartDist"></div>
       <div id="chartDistConclusion" style="margin-top:10px;padding:10px 12px;background:#f8fafc;border-left:3px solid var(--navy);border-radius:6px;font-size:12px;color:var(--text);"></div>
@@ -464,13 +480,13 @@
           <thead>
             <tr>
               <th data-col="cliente" title="Nombre del cliente. Hacé clic en una fila para ver su detalle por zona y tramo.">Cliente</th>
-              <th data-col="segs" class="num" title="Cantidad de combinaciones exactas (Zona + Tramo + Contrato + Peso) activas tanto en septiembre como en noviembre.">Segm. Comunes</th>
-              <th data-col="es" class="num" title="Total de envíos en los segmentos comunes durante septiembre 2026 (volumen base fijo para ponderar).">Envíos Sep</th>
-              <th data-col="en" class="num" title="Total de envíos en esos mismos segmentos durante noviembre 2026.">Envíos Nov</th>
-              <th data-col="tsep" class="num" title="Tarifa promedio ponderada de septiembre 2026 sobre los segmentos comunes.">Tarifa Base Sep</th>
-              <th data-col="tnov" class="num" title="Costo promedio de despachar exactamente la misma canasta de septiembre pero a tarifas de noviembre 2026.">Tarifa Canasta Nov</th>
-              <th data-col="vdol" class="num" title="Diferencia en pesos entre Tarifa Canasta Nov y Tarifa Base Sep.">Var $ Pura</th>
-              <th data-col="vpct" class="num" title="Variación porcentual pura de tarifa (Sep → Nov) eliminando distorsiones de peso, zona o volumen.">Var % Pura</th>
+              <th data-col="segs" class="num" title="Cantidad de combinaciones exactas (Zona + Tramo + Contrato + Peso) activas en ambos meses.">Segm. Comunes</th>
+              <th data-col="es" class="num" id="thCliEs" title="Total de envíos en los segmentos comunes durante el mes base (volumen fijo para ponderar).">Envíos Sep</th>
+              <th data-col="en" class="num" id="thCliEn" title="Total de envíos en esos mismos segmentos durante el mes comparado.">Envíos Nov</th>
+              <th data-col="tsep" class="num" id="thCliTsep" title="Tarifa promedio ponderada del mes base sobre los segmentos comunes.">Tarifa Base Sep</th>
+              <th data-col="tnov" class="num" id="thCliTnov" title="Costo promedio de despachar exactamente la misma canasta del mes base pero a tarifas del mes comparado.">Tarifa Canasta Nov</th>
+              <th data-col="vdol" class="num" title="Diferencia en pesos entre Tarifa Canasta y Tarifa Base.">Var $ Pura</th>
+              <th data-col="vpct" class="num" title="Variación porcentual pura de tarifa entre el mes base y el mes comparado, eliminando distorsiones de peso, zona o volumen.">Var % Pura</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -594,6 +610,8 @@ function refreshRegionDependents() {
 }
 
 let state = {
+  mesBase: 'sep',
+  mesComp: 'nov',
   cliente: 'ALL',
   contrato: 'ALL',
   region: 'ALL',
@@ -608,6 +626,12 @@ let state = {
   dSortDir: -1,
   page: 1,
   pageSize: 100
+};
+
+const MES_META = {
+  sep: { label: 'Sep', nombre: 'septiembre', idxE: 5, idxP: 6 },
+  oct: { label: 'Oct', nombre: 'octubre', idxE: 8, idxP: 9 },
+  nov: { label: 'Nov', nombre: 'noviembre', idxE: 11, idxP: 12 }
 };
 
 refreshRegionDependents();
@@ -633,19 +657,23 @@ function getFiltered() {
 }
 
 function computeClients(rows) {
+  const mb = MES_META[state.mesBase];
+  const mc = MES_META[state.mesComp];
   const map = new Map();
   for (const r of rows) {
-    if (r[6] != null && r[12] != null && r[5] > 0 && r[11] > 0) {
+    const es = r[mb.idxE], pBase = r[mb.idxP];
+    const en = r[mc.idxE], pComp = r[mc.idxP];
+    if (pBase != null && pComp != null && es > 0 && en > 0) {
       let c = map.get(r[0]);
       if (!c) {
         c = { cliente: r[0], segs: 0, es: 0, en: 0, bSep: 0, bNov: 0 };
         map.set(r[0], c);
       }
       c.segs++;
-      c.es += r[5];
-      c.en += r[11];
-      c.bSep += r[5] * r[6];
-      c.bNov += r[5] * r[12];
+      c.es += es;
+      c.en += en;
+      c.bSep += es * pBase;
+      c.bNov += es * pComp;
     }
   }
   const list = [];
@@ -660,8 +688,17 @@ function computeClients(rows) {
 }
 
 function render() {
+  const mb = MES_META[state.mesBase];
+  const mc = MES_META[state.mesComp];
   const rows = getFiltered();
   const clients = computeClients(rows);
+
+  document.getElementById('titleTopClients').textContent = `Top 15 Clientes por Volumen — Variación Pura ${mb.label}–${mc.label} (Mayor a Menor)`;
+  document.getElementById('titleDist').textContent = `Distribución de segmentos comunes (${mb.label}–${mc.label})`;
+  document.getElementById('thCliEs').textContent = `Envíos ${mb.label}`;
+  document.getElementById('thCliEn').textContent = `Envíos ${mc.label}`;
+  document.getElementById('thCliTsep').textContent = `Tarifa Base ${mb.label}`;
+  document.getElementById('thCliTnov').textContent = `Tarifa Canasta ${mc.label}`;
 
   // Overall KPIs
   let bSep = 0, bNov = 0, esTot = 0, enTot = 0, comSegs = 0;
@@ -669,19 +706,21 @@ function render() {
   const byC = {};
 
   for (const r of rows) {
-    if (r[6] != null && r[12] != null && r[5] > 0 && r[11] > 0) {
+    const es = r[mb.idxE], pBase = r[mb.idxP];
+    const en = r[mc.idxE], pComp = r[mc.idxP];
+    if (pBase != null && pComp != null && es > 0 && en > 0) {
       comSegs++;
-      esTot += r[5]; enTot += r[11];
-      bSep += r[5] * r[6]; bNov += r[5] * r[12];
-      const vp = (r[12] - r[6]) / r[6] * 100;
+      esTot += es; enTot += en;
+      bSep += es * pBase; bNov += es * pComp;
+      const vp = (pComp - pBase) / pBase * 100;
       if (vp > 0.5) upCnt++;
       else if (vp < -0.5) downCnt++;
       else eqCnt++;
 
       if (!byC[r[3]]) byC[r[3]] = { s: 0, n: 0, es: 0, segs: 0 };
-      byC[r[3]].s += r[5] * r[6];
-      byC[r[3]].n += r[5] * r[12];
-      byC[r[3]].es += r[5];
+      byC[r[3]].s += es * pBase;
+      byC[r[3]].n += es * pComp;
+      byC[r[3]].es += es;
       byC[r[3]].segs++;
     }
   }
@@ -694,26 +733,26 @@ function render() {
     <div class="kpi-card">
       <div class="kpi-title">Variación Pura (Canasta Fija)</div>
       <div class="kpi-value" style="color:${varTotal == null ? 'var(--navy)' : varColor(varTotal)}">${fmtPct(varTotal)}</div>
-      <div class="kpi-sub">Sep → Nov 2026</div>
-      <div class="kpi-desc">Cambio real de tarifa manteniendo fijos los envíos de septiembre (sin efecto peso ni mix).</div>
+      <div class="kpi-sub">${mb.label} → ${mc.label} 2026</div>
+      <div class="kpi-desc">Cambio real de tarifa manteniendo fijos los envíos de ${mb.nombre} (sin efecto peso ni mix).</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-title">Tarifa Prom. Canasta Base</div>
+      <div class="kpi-title">Tarifa Prom. Canasta Base (${mb.label})</div>
       <div class="kpi-value">${fmtARS(tBase)}</div>
-      <div class="kpi-sub">A precios de Nov: <strong>${fmtARS(tNov)}</strong></div>
-      <div class="kpi-desc">Tarifa promedio por envío en Sep vs. cuánto saldría ese mismo envío a tarifa de Nov.</div>
+      <div class="kpi-sub">A precios de ${mc.label}: <strong>${fmtARS(tNov)}</strong></div>
+      <div class="kpi-desc">Tarifa promedio por envío en ${mb.label} vs. cuánto saldría ese mismo envío a tarifa de ${mc.label}.</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-title">Clientes Comparables</div>
       <div class="kpi-value">${fmtInt(clients.length)}</div>
-      <div class="kpi-sub">${fmtInt(comSegs)} segmentos comunes Sep–Nov</div>
+      <div class="kpi-sub">${fmtInt(comSegs)} segmentos comunes ${mb.label}–${mc.label}</div>
       <div class="kpi-desc">Clientes y combinaciones exactas (Zona + Tramo + Contrato) activas en ambos meses.</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-title">Volumen en Canasta</div>
       <div class="kpi-value">${fmtInt(esTot)}</div>
-      <div class="kpi-sub">Envíos Sep · Nov: ${fmtInt(enTot)}</div>
-      <div class="kpi-desc">Total de envíos incluidos dentro de los segmentos comparables en septiembre y noviembre.</div>
+      <div class="kpi-sub">Envíos ${mb.label} · ${mc.label}: ${fmtInt(enTot)}</div>
+      <div class="kpi-desc">Total de envíos incluidos dentro de los segmentos comparables en ${mb.nombre} y ${mc.nombre}.</div>
     </div>
   `;
 
@@ -780,7 +819,7 @@ function render() {
   const upPct = (upCnt / totD * 100).toFixed(0);
   const downPct = (downCnt / totD * 100).toFixed(0);
   document.getElementById('chartDistConclusion').innerHTML = comSegs > 0
-    ? `<strong>Lectura rápida:</strong> El <strong>${eqPct}%</strong> de las tarifas comparadas (${fmtInt(eqCnt)} de ${fmtInt(comSegs)}) permaneció sin cambios entre Sep y Nov; hubo subas en el <strong>${upPct}%</strong> (${fmtInt(upCnt)}) y bajas en el <strong>${downPct}%</strong> (${fmtInt(downCnt)}).`
+    ? `<strong>Lectura rápida:</strong> El <strong>${eqPct}%</strong> de las tarifas comparadas (${fmtInt(eqCnt)} de ${fmtInt(comSegs)}) permaneció sin cambios entre ${mb.label} y ${mc.label}; hubo subas en el <strong>${upPct}%</strong> (${fmtInt(upCnt)}) y bajas en el <strong>${downPct}%</strong> (${fmtInt(downCnt)}).`
     : 'Sin segmentos comparables para el filtro actual.';
 
   // Render Clients table
@@ -872,6 +911,8 @@ function switchTab(tab) {
 }
 
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.getElementById('fMesBase').addEventListener('change', e => { state.mesBase = e.target.value; render(); });
+document.getElementById('fMesComp').addEventListener('change', e => { state.mesComp = e.target.value; render(); });
 document.getElementById('fCliente').addEventListener('change', e => { state.cliente = e.target.value; state.page = 1; render(); });
 document.getElementById('fContrato').addEventListener('change', e => { state.contrato = e.target.value; state.page = 1; render(); });
 document.getElementById('fRegion').addEventListener('change', e => { state.region = e.target.value; refreshRegionDependents(); state.page = 1; render(); });
@@ -891,7 +932,9 @@ document.querySelectorAll('#topSignGroup .seg-btn').forEach(btn => {
   });
 });
 document.getElementById('btnReset').addEventListener('click', () => {
-  state.cliente = 'ALL'; state.contrato = 'ALL'; state.region = 'ALL'; state.zona = 'ALL'; state.tramo = 'ALL'; state.search = ''; state.page = 1;
+  state.mesBase = 'sep'; state.mesComp = 'nov'; state.cliente = 'ALL'; state.contrato = 'ALL'; state.region = 'ALL'; state.zona = 'ALL'; state.tramo = 'ALL'; state.search = ''; state.page = 1;
+  document.getElementById('fMesBase').value = 'sep';
+  document.getElementById('fMesComp').value = 'nov';
   document.getElementById('fCliente').value = 'ALL';
   document.getElementById('fContrato').value = 'ALL';
   document.getElementById('fRegion').value = 'ALL';
