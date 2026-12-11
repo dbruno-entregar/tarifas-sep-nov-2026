@@ -125,6 +125,29 @@
     border-color: var(--navy);
   }
   .btn-primary:hover { background: var(--navy-light); }
+  .seg-group {
+    display: inline-flex;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-btn:hover { color: var(--navy); background: rgba(255,255,255,0.6); }
+  .seg-btn.active-all { background: var(--navy); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+  .seg-btn.active-pos { background: var(--green); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+  .seg-btn.active-neg { background: var(--red); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 
   .kpi-grid {
     display: grid;
@@ -393,15 +416,17 @@
           <h2>Top 15 Clientes por Volumen — Variación Pura Sep–Nov (Mayor a Menor)</h2>
           <div class="panel-sub">Muestra los 15 clientes con más envíos, ordenados de mayor suba a mayor baja comparando exactamente los mismos tramos y zonas.</div>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);align-items:center;">
-          <select id="fTopSign" style="padding:5px 9px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text);background:#fff;font-weight:600;">
-            <option value="ALL">Todos</option>
-            <option value="POS">Solo subas (+)</option>
-            <option value="NEG">Solo bajas (-)</option>
-          </select>
-          <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#059669;display:inline-block;"></span>Suba (&gt; +0,2%)</span>
-          <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#64748b;display:inline-block;"></span>Sin cambio (±0,2%)</span>
-          <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#dc2626;display:inline-block;"></span>Baja (&lt; -0,2%)</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;width:100%;margin-top:6px;">
+          <div class="seg-group" id="topSignGroup">
+            <button type="button" class="seg-btn active-all" data-sign="ALL">Todos</button>
+            <button type="button" class="seg-btn" data-sign="POS">▲ Solo subas (+)</button>
+            <button type="button" class="seg-btn" data-sign="NEG">▼ Solo bajas (-)</button>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);align-items:center;">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#059669;display:inline-block;"></span>Suba (&gt; +0,2%)</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#64748b;display:inline-block;"></span>Sin cambio (±0,2%)</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#dc2626;display:inline-block;"></span>Baja (&lt; -0,2%)</span>
+          </div>
         </div>
       </div>
       <div id="chartTopClients"></div>
@@ -853,7 +878,18 @@ document.getElementById('fRegion').addEventListener('change', e => { state.regio
 document.getElementById('fZona').addEventListener('change', e => { state.zona = e.target.value; state.page = 1; render(); });
 document.getElementById('fTramo').addEventListener('change', e => { state.tramo = e.target.value; state.page = 1; render(); });
 document.getElementById('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; render(); });
-document.getElementById('fTopSign').addEventListener('change', e => { state.topSign = e.target.value; render(); });
+document.querySelectorAll('#topSignGroup .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.topSign = btn.dataset.sign;
+    document.querySelectorAll('#topSignGroup .seg-btn').forEach(b => {
+      b.className = 'seg-btn';
+      if (b.dataset.sign === state.topSign) {
+        b.classList.add(state.topSign === 'POS' ? 'active-pos' : (state.topSign === 'NEG' ? 'active-neg' : 'active-all'));
+      }
+    });
+    render();
+  });
+});
 document.getElementById('btnReset').addEventListener('click', () => {
   state.cliente = 'ALL'; state.contrato = 'ALL'; state.region = 'ALL'; state.zona = 'ALL'; state.tramo = 'ALL'; state.search = ''; state.page = 1;
   document.getElementById('fCliente').value = 'ALL';
