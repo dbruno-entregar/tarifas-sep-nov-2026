@@ -83,6 +83,11 @@
   .seg-btn.active-neg { background: var(--red); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 
   .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 22px; }
+  #kpiGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  #kpiGrid .kpi-card { padding: 14px 14px; min-width: 0; }
+  #kpiGrid .kpi-value { font-size: 22px; }
+  @media (max-width: 1100px) { #kpiGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { #kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
   .kpi-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
   .kpi-value { font-size: 28px; font-weight: 700; color: var(--navy); margin: 6px 0 4px; }
@@ -1326,16 +1331,14 @@
   </div>
 
   <div class="panel">
-    <div class="ss-subtabs">
-      <div class="ss-subtab-btns" id="ssSubTabBtns">
-        <button type="button" class="ss-subtab-btn active" data-cm="nuevo">1. Facturación Tarifario Nuevo vs. Actual</button>
-        <button type="button" class="ss-subtab-btn" data-cm="idx">2. Comparativo vs. CEDOL e IPC</button>
-      </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <h2 style="margin:0;">Detalle por Cliente — CEDOL vs. Tarifario Nuevo</h2>
       <span style="font-size:11.5px;color:var(--muted);">Hacé clic en una fila para ver su evolución mes a mes</span>
     </div>
     <div class="ss-note-box">
       <strong>AMBA + Zona 9 (CABA, Zonas 1–3 y Zona 9 = Int 1 · 1 bulto):</strong> Precio base = <em>Facturación Nov / Envíos Nov</em>.
-      En verde (<strong>Supera</strong>) el Tarifario Nuevo queda por encima del objetivo; en rojo (<strong>Falta</strong>) indica cuánto faltaría recuperar.
+      Primero se compara contra <strong>CEDOL</strong> (desde la última suba hasta Nov 2026) y luego contra el <strong>Tarifario Nuevo</strong>.
+      En verde (<strong>Supera</strong>) el Tarifario Nuevo queda por encima de CEDOL; en rojo (<strong>Falta</strong>) indica cuánto faltaría recuperar.
     </div>
     <div class="ss-table-wrap">
       <table id="ssTbl">
@@ -2915,28 +2918,16 @@ render();
   }
 
   function getColumns() {
-    if (ssState.colMode === 'nuevo') {
-      return [
-        { k: 'cliente', label: ssState.grp === 'con' ? 'Cliente / Contrato' : 'Cliente', cls: '', w: '19%' },
-        { k: 'mes_ref', label: 'Última Suba', cls: '', w: '12%' },
-        { k: 'env_nov', label: 'Envíos Nov', cls: 'num', w: '8%' },
-        { k: 'fact_nov', label: 'Fact. Actual', cls: 'num', w: '11%' },
-        { k: 'fact_nuevo', label: 'Fact. Tar. Nuevo', cls: 'num', w: '12%' },
-        { k: 'dif_nuevo_tot', label: 'Dif. $ Mes', cls: 'num', w: '11%' },
-        { k: 'dif_nuevo_pct', label: 'Dif. %', cls: 'num', w: '7%' },
-        { k: 'falta_cedol_tot', label: 'vs CEDOL', cls: 'num', w: '10%' },
-        { k: 'falta_ipc_tot', label: 'vs IPC', cls: 'num', w: '10%' },
-      ];
-    }
     return [
-      { k: 'cliente', label: ssState.grp === 'con' ? 'Cliente / Contrato' : 'Cliente', cls: '', w: '20%' },
-      { k: 'mes_ref', label: 'Base / Últ. Suba', cls: '', w: '13%' },
-      { k: 'env_nov', label: 'Envíos', cls: 'num', w: '8%' },
-      { k: 'prom_nov', label: 'Actual (Nov)', cls: 'num', w: '12%' },
-      { k: 'prom_cedol', label: 'Obj. CEDOL', cls: 'num', w: '12%' },
-      { k: 'falta_cedol_tot', label: 'Nuevo vs CEDOL', cls: 'num', w: '11.5%' },
-      { k: 'prom_ipc', label: 'Obj. IPC', cls: 'num', w: '12%' },
-      { k: 'falta_ipc_tot', label: 'Nuevo vs IPC', cls: 'num', w: '11.5%' },
+      { k: 'cliente', label: ssState.grp === 'con' ? 'Cliente / Contrato' : 'Cliente', cls: '', w: '18%' },
+      { k: 'mes_ref', label: 'Última Suba', cls: '', w: '11.5%' },
+      { k: 'env_nov', label: 'Envíos', cls: 'num', w: '6.5%' },
+      { k: 'fact_nov', label: 'Actual (Nov)', cls: 'num', w: '10.5%' },
+      { k: 'fact_cedol', label: 'Obj. CEDOL', cls: 'num', w: '11.5%' },
+      { k: 'dif_cedol_tot', label: 'Dif. CEDOL vs Act', cls: 'num', w: '10.5%' },
+      { k: 'fact_nuevo', label: 'Tarifario Nuevo', cls: 'num', w: '11.5%' },
+      { k: 'dif_nuevo_tot', label: 'Dif. Nuevo vs Act', cls: 'num', w: '10%' },
+      { k: 'falta_cedol_tot', label: 'Nuevo vs CEDOL', cls: 'num', w: '10%' },
     ];
   }
 
@@ -2955,29 +2946,19 @@ render();
         return fInt(r.env_nov);
       case 'fact_nov':
         return `<strong>${fARSK(r.fact_nov)}</strong><span class="ss-sub-val">${fARS(r.prom_nov)}/env</span>`;
+      case 'fact_cedol':
+        return `<strong>${fARSK(r.fact_cedol)}</strong><span class="ss-sub-val">${fARS(r.prom_cedol)} · ${r.cedol_acum == null ? '—' : fPct(r.cedol_acum*100)}</span>`;
+      case 'dif_cedol_tot':
+        return `<span class="${(r.dif_cedol_tot||0) >= 0 ? 'ss-pos' : 'ss-neg'}">${fARSK(r.dif_cedol_tot, true)}</span><span class="ss-sub-val">${fARS(r.dif_cedol_u, true)}/env</span>`;
       case 'fact_nuevo':
         return `<strong>${fARSK(r.fact_nuevo)}</strong><span class="ss-sub-val">${fARS(r.prom_nuevo)}/env</span>`;
       case 'dif_nuevo_tot':
-        return `<span class="${(r.dif_nuevo_tot||0) >= 0 ? 'ss-pos' : 'ss-neg'}">${fARSK(r.dif_nuevo_tot, true)}</span><span class="ss-sub-val">${fARS(r.dif_nuevo_u, true)}/env</span>`;
-      case 'dif_nuevo_pct':
-        return `<span class="${(r.dif_nuevo_pct||0) >= 0 ? 'ss-pos' : 'ss-neg'}">${fPct(r.dif_nuevo_pct)}</span>`;
-      case 'prom_nov':
-        return `<strong>${fARS(r.prom_nov)}</strong><span class="ss-sub-val">${fARSK(r.fact_nov)}</span>`;
-      case 'prom_cedol':
-        return `<strong>${fARS(r.prom_cedol)}</strong><span class="ss-sub-val">${fARSK(r.fact_cedol)} · ${r.cedol_acum == null ? '—' : fPct(r.cedol_acum*100)}</span>`;
-      case 'prom_ipc':
-        return `<strong>${fARS(r.prom_ipc)}</strong><span class="ss-sub-val">${fARSK(r.fact_ipc)} · ${r.ipc_acum == null ? '—' : fPct(r.ipc_acum*100)}</span>`;
+        return `<span class="${(r.dif_nuevo_tot||0) >= 0 ? 'ss-pos' : 'ss-neg'}">${fARSK(r.dif_nuevo_tot, true)}</span><span class="ss-sub-val">${fPct(r.dif_nuevo_pct)} · ${fARS(r.dif_nuevo_u, true)}</span>`;
       case 'falta_cedol_tot': {
         if (r.falta_cedol_tot == null) return '—';
         const falta = r.falta_cedol_tot > 0;
         const lbl = falta ? 'Falta ' + fARSK(r.falta_cedol_tot) : 'Supera +' + fARSK(-r.falta_cedol_tot);
         return `<span class="${falta ? 'ss-neg' : 'ss-pos'}">${lbl}</span><span class="ss-sub-val">${fARS(r.falta_cedol_u > 0 ? r.falta_cedol_u : -r.falta_cedol_u)}/env</span>`;
-      }
-      case 'falta_ipc_tot': {
-        if (r.falta_ipc_tot == null) return '—';
-        const falta = r.falta_ipc_tot > 0;
-        const lbl = falta ? 'Falta ' + fARSK(r.falta_ipc_tot) : 'Supera +' + fARSK(-r.falta_ipc_tot);
-        return `<span class="${falta ? 'ss-neg' : 'ss-pos'}">${lbl}</span><span class="ss-sub-val">${fARS(r.falta_ipc_u > 0 ? r.falta_ipc_u : -r.falta_ipc_u)}/env</span>`;
       }
       default: return r[k] ?? '—';
     }
@@ -3107,11 +3088,6 @@ render();
     document.getElementById('ssContratoWrap').style.display = ssState.grp === 'con' ? 'flex' : 'none';
     renderSinSuba();
   }));
-  document.querySelectorAll('#ssSubTabBtns .ss-subtab-btn').forEach(btn => btn.addEventListener('click', () => {
-    ssState.colMode = btn.dataset.cm;
-    document.querySelectorAll('#ssSubTabBtns .ss-subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.cm === ssState.colMode));
-    renderSinSuba();
-  }));
   document.getElementById('ssContrato').addEventListener('change', e => { ssState.contrato = e.target.value; renderSinSuba(); });
   document.getElementById('ssRegion').addEventListener('change', e => { ssState.region = e.target.value; refreshZonaOptions(); renderSinSuba(); });
   document.getElementById('ssZona').addEventListener('change', e => { ssState.zona = e.target.value; renderSinSuba(); });
@@ -3121,7 +3097,6 @@ render();
   document.getElementById('ssBtnReset').addEventListener('click', () => {
     ssState = { grp: 'cli', contrato: 'ALL', region: 'ALL', zona: 'ALL', estado: 'ALL', colMode: 'nuevo', search: '', onlyNov: true, sortCol: 'fact_nov', sortDir: -1 };
     document.querySelectorAll('#ssGroupMode .seg-btn').forEach(b => b.className = 'seg-btn' + (b.dataset.grp === 'cli' ? ' active-all' : ''));
-    document.querySelectorAll('#ssSubTabBtns .ss-subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.cm === 'nuevo'));
     document.getElementById('ssContratoWrap').style.display = 'none';
     document.getElementById('ssContrato').value = 'ALL';
     document.getElementById('ssRegion').value = 'ALL';
@@ -3139,10 +3114,9 @@ render();
     const hdr = [
       'Cliente','Contrato','Estado','Mes_Ref','Meses_Sin_Suba','Ultima_Suba_Pct','Suba_Dic_Pct',
       'Envios_Nov','Kg_Prom_Nov','Fact_Nov','Prom_Nov',
-      'Fact_Nuevo','Prom_Nuevo','Dif_Nuevo_Unit','Dif_Nuevo_Mes','Var_Pct_Nuevo',
-      'CEDOL_Acum_Pct','Prom_Obj_CEDOL','Fact_Obj_CEDOL','Dif_CEDOL_vs_Act_Unit','Dif_CEDOL_vs_Act_Mes','Falta_CEDOL_Unit','Falta_CEDOL_Mes',
-      'IPC_Acum_Pct','Prom_Obj_IPC','Fact_Obj_IPC','Dif_IPC_vs_Act_Unit','Dif_IPC_vs_Act_Mes','Falta_IPC_Unit','Falta_IPC_Mes',
-      'Dif_CEDOL_vs_IPC_Unit','Dif_CEDOL_vs_IPC_Mes'
+      'CEDOL_Acum_Pct','Prom_Obj_CEDOL','Fact_Obj_CEDOL','Dif_CEDOL_vs_Act_Unit','Dif_CEDOL_vs_Act_Mes',
+      'Fact_Nuevo','Prom_Nuevo','Dif_Nuevo_vs_Act_Unit','Dif_Nuevo_vs_Act_Mes','Var_Pct_Nuevo',
+      'Falta_CEDOL_tras_Nuevo_Unit','Falta_CEDOL_tras_Nuevo_Mes'
     ];
     const fmtCsvNum = (v) => v == null ? '' : String(v).replace('.', ',');
     const lines = [hdr.join(';')];
@@ -3151,16 +3125,16 @@ render();
         r.cliente, r.contrato, r.estado, r.mes_ref ? MES_N[r.mes_ref] : '', r.meses_sin_suba ?? '',
         fmtCsvNum(r.ultima_suba_pct), fmtCsvNum(r.suba_dic_pct),
         r.env_nov, fmtCsvNum(r.kg_prom_nov), fmtCsvNum(r.fact_nov), fmtCsvNum(r.prom_nov),
+        r.cedol_acum == null ? '' : fmtCsvNum((r.cedol_acum*100).toFixed(2)), fmtCsvNum(r.prom_cedol), fmtCsvNum(r.fact_cedol), fmtCsvNum(r.dif_cedol_u), fmtCsvNum(r.dif_cedol_tot),
         fmtCsvNum(r.fact_nuevo), fmtCsvNum(r.prom_nuevo), fmtCsvNum(r.dif_nuevo_u), fmtCsvNum(r.dif_nuevo_tot), fmtCsvNum(r.dif_nuevo_pct),
-        r.cedol_acum == null ? '' : fmtCsvNum((r.cedol_acum*100).toFixed(2)), fmtCsvNum(r.prom_cedol), fmtCsvNum(r.fact_cedol), fmtCsvNum(r.dif_cedol_u), fmtCsvNum(r.dif_cedol_tot), fmtCsvNum(r.falta_cedol_u), fmtCsvNum(r.falta_cedol_tot),
-        r.ipc_acum == null ? '' : fmtCsvNum((r.ipc_acum*100).toFixed(2)), fmtCsvNum(r.prom_ipc), fmtCsvNum(r.fact_ipc), fmtCsvNum(r.dif_ipc_u), fmtCsvNum(r.dif_ipc_tot), fmtCsvNum(r.falta_ipc_u), fmtCsvNum(r.falta_ipc_tot),
-        fmtCsvNum(r.dif_cedol_ipc_u), fmtCsvNum(r.dif_cedol_ipc_tot)
+        fmtCsvNum(r.falta_cedol_u), fmtCsvNum(r.falta_cedol_tot)
       ].join(';'));
     }
     const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `atraso_tarifario_amba_${ssState.grp}_nov2026.csv`;
+    const zTag = ssState.zona !== 'ALL' ? ssState.zona.replace(/\s+/g, '_') : (ssState.region !== 'ALL' ? ssState.region : 'AMBA_Z9');
+    a.download = `atraso_tarifario_${zTag}_${ssState.grp}_nov2026.csv`;
     a.click();
   });
 })();
