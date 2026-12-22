@@ -606,8 +606,24 @@
     grid-template-columns: 115px 1fr 125px;
     align-items: center;
     gap: 10px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+    padding: 4px 6px;
+    border-radius: 7px;
     font-size: 12px;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.12s;
+  }
+  .ss-dist-row:hover {
+    background: #f1f5f9;
+    transform: translateX(2px);
+  }
+  .ss-dist-row-empty {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .ss-dist-row-empty:hover {
+    background: transparent;
+    transform: none;
   }
   .ss-kpi-grid {
     display: grid;
@@ -1283,7 +1299,7 @@
       <div class="panel-header">
         <div>
           <h2>¿Desde cuándo no tienen suba? (&gt; +0,5%)</h2>
-          <div class="panel-sub">Cantidad de clientes (y envíos de Nov) según su última suba detectada.</div>
+          <div class="panel-sub">Cantidad de clientes (y envíos de Nov) según su última suba detectada. Hacé clic en una barra para ver los clientes.</div>
         </div>
       </div>
       <div id="ssDistChart"></div>
@@ -2800,26 +2816,34 @@ render();
 
     // Distribution by month of last increase
     const buckets = [
-      { key: 0, label: 'Sin suba 2026', color: '#dc2626', cnt: 0, env: 0 },
+      { key: 0, label: 'Sin suba 2026', color: '#dc2626', cnt: 0, env: 0, rows: [] },
     ];
     for (let m = 2; m <= 11; m++) {
       const c = m <= 7 ? '#ea580c' : (m <= 9 ? '#ca8a04' : '#059669');
-      buckets.push({ key: m, label: MES_N[m], color: c, cnt: 0, env: 0 });
+      buckets.push({ key: m, label: MES_N[m], color: c, cnt: 0, env: 0, rows: [] });
     }
     const bMap = Object.fromEntries(buckets.map(b => [b.key, b]));
     act.forEach(r => {
       const k = r.has_suba ? r.ultima_suba_mes : 0;
-      if (bMap[k]) { bMap[k].cnt++; bMap[k].env += r.env_nov; }
+      if (bMap[k]) { bMap[k].cnt++; bMap[k].env += r.env_nov; bMap[k].rows.push(r); }
     });
     const maxCnt = Math.max(...buckets.map(b => b.cnt), 1);
-    document.getElementById('ssDistChart').innerHTML = buckets.map(b => {
+    const distEl = document.getElementById('ssDistChart');
+    distEl.innerHTML = buckets.map(b => {
       const w = (b.cnt / maxCnt * 100).toFixed(1);
-      return `<div class="ss-dist-row">
+      const cls = b.cnt > 0 ? 'ss-dist-row' : 'ss-dist-row ss-dist-row-empty';
+      const title = b.cnt > 0 ? `Ver ${b.cnt} ${b.cnt === 1 ? 'cliente' : 'clientes'} en ${b.label}` : 'Sin clientes';
+      return `<div class="${cls}" data-bkey="${b.key}" title="${title}">
         <div style="font-weight:600;color:var(--navy);">${b.label}</div>
         <div class="bar-track" style="height:16px;"><div class="bar-fill" style="width:${w}%;background:${b.color};"></div></div>
         <div style="text-align:right;font-variant-numeric:tabular-nums;"><strong>${b.cnt}</strong> <span class="ss-muted">(${fInt(b.env)})</span></div>
       </div>`;
     }).join('');
+    distEl.querySelectorAll('.ss-dist-row[data-bkey]').forEach(el => {
+      const b = bMap[Number(el.dataset.bkey)];
+      if (!b || b.cnt === 0) return;
+      el.addEventListener('click', () => openBucketModal(b));
+    });
   }
 
   function getColumns() {
@@ -2889,6 +2913,54 @@ render();
       }
       default: return r[k] ?? '—';
     }
+  }
+
+  function openBucketModal(bucket) {
+    const list = bucket.rows.slice().sort((a, b) => (b.fact_nov || 0) - (a.fact_nov || 0));
+    const totAct = list.reduce((s, r) => s + r.fact_nov, 0);
+    const totNew = list.reduce((s, r) => s + r.fact_nuevo, 0);
+    const difTot = totNew - totAct;
+    const lblGrp = ssState.grp === 'con' ? 'clientes/contratos' : 'clientes';
+    document.getElementById('ssModalTitle').textContent = `${bucket.label} — ${list.length} ${lblGrp}`;
+
+    const rowsHtml = list.map((r, idx) => {
+      const conTxt = (ssState.grp === 'con' && r.contrato !== 'Todos') ? `<span class="ss-sub-val">${esc(r.contrato)}</span>` : '';
+      const ultTxt = r.has_suba ? `<span class="ss-pos">${fPct(r.ultima_suba_pct)}</span>` : `<span class="ss-muted">Base ${r.primer_mes ? MES_S[r.primer_mes] : '—'}</span>`;
+      return `<tr class="ss-clickable" data-bidx="${idx}" title="Clic para ver evolución mes a mes">
+        <td><strong>${esc(r.cliente)}</strong>${conTxt}</td>
+        <td class="num">${ultTxt}</td>
+        <td class="num">${fInt(r.env_nov)}</td>
+        <td class="num">${fARSK(r.fact_nov)}<span class="ss-sub-val">${fARS(r.prom_nov)}/env</span></td>
+        <td class="num">${fARSK(r.fact_nuevo)}<span class="ss-sub-val">${fARS(r.prom_nuevo)}/env</span></td>
+        <td class="num"><span class="${(r.dif_nuevo_tot||0) >= 0 ? 'ss-pos' : 'ss-neg'}">${fARSK(r.dif_nuevo_tot, true)}</span><span class="ss-sub-val">${fPct(r.dif_nuevo_pct)}</span></td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('ssModalBody').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;font-size:12px;">
+        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);"><div class="ss-muted">Fact. Actual Nov</div><strong style="font-size:15px;">${fARSK(totAct)}</strong><span class="ss-sub-val">${fInt(bucket.env)} envíos</span></div>
+        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);"><div class="ss-muted">Fact. Tarifario Nuevo</div><strong style="font-size:15px;">${fARSK(totNew)}</strong></div>
+        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);"><div class="ss-muted">Diferencia $ vs Actual</div><strong style="font-size:15px;color:${difTot >= 0 ? '#059669' : '#dc2626'};">${fARSK(difTot, true)}</strong><span class="ss-sub-val">${fPct(totAct ? (difTot/totAct)*100 : 0)}</span></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Hacé clic en un cliente para ver su evolución mensual Ene→Dic.</div>
+      <div style="max-height:52vh;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr>
+            <th>Cliente</th>
+            <th class="num">${bucket.key === 0 ? 'Base' : 'Suba %'}</th>
+            <th class="num">Envíos</th>
+            <th class="num">Fact. Actual</th>
+            <th class="num">Fact. Nuevo</th>
+            <th class="num">Dif. $</th>
+          </tr></thead>
+          <tbody id="ssBucketTbody">${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+    document.querySelectorAll('#ssBucketTbody tr[data-bidx]').forEach(tr => {
+      tr.addEventListener('click', () => openModal(list[Number(tr.dataset.bidx)]));
+    });
+    document.getElementById('ssModalBg').classList.add('open');
   }
 
   function openModal(r) {
