@@ -3011,44 +3011,43 @@ render();
     const totEnvAcum = list.reduce((s, r) => s + (r.env_acum || 0), 0);
     const totFactAcum = list.reduce((s, r) => s + (r.fact_acum || 0), 0);
     const totPerdCed = list.reduce((s, r) => s + (r.perdida_cedol_acum || 0), 0);
+    const totObjCed = totFactAcum + totPerdCed;
     const totPerdPct = totFactAcum > 0 ? (totPerdCed / totFactAcum) * 100 : 0;
-    const totNovAct = list.reduce((s, r) => s + r.fact_nov, 0);
-    const totNovNew = list.reduce((s, r) => s + r.fact_nuevo, 0);
     const lblGrp = ssState.grp === 'con' ? 'clientes/contratos' : 'clientes';
     document.getElementById('ssModalTitle').textContent = `${bucket.label} — ${list.length} ${lblGrp}`;
 
     const rowsHtml = list.map((r, idx) => {
       const conTxt = (ssState.grp === 'con' && r.contrato !== 'Todos') ? `<span class="ss-sub-val">${esc(r.contrato)}</span>` : '';
       const baseLbl = r.has_suba
-        ? `${MES_S[r.ultima_suba_mes]} <span class="ss-pos">${fPct(r.ultima_suba_pct)}</span>`
-        : `<span class="ss-muted">Base ${r.primer_mes ? MES_S[r.primer_mes] : '—'}</span>`;
+        ? `${MES_S[r.ultima_suba_mes]} 2026 <span class="ss-pos">${fPct(r.ultima_suba_pct)}</span>`
+        : `<span class="ss-muted">Base ${r.primer_mes ? MES_S[r.primer_mes] + ' 2026' : '—'}</span>`;
+      const pVal = r.perdida_cedol_acum || 0;
+      const objVal = (r.fact_acum || 0) + pVal;
       const pPct = r.perdida_cedol_acum_pct || 0;
       return `<tr class="ss-clickable" data-bidx="${idx}" title="Clic para ver evolución mes a mes">
         <td><strong>${esc(r.cliente)}</strong>${conTxt}</td>
         <td class="num">${baseLbl}</td>
         <td class="num">${fInt(r.env_acum || 0)}</td>
-        <td class="num"><strong>${fARSK(r.fact_acum || 0)}</strong><span class="ss-sub-val">Nov: ${fARSK(r.fact_nov)}</span></td>
-        <td class="num"><span class="${(r.perdida_cedol_acum || 0) > 0 ? 'ss-neg' : 'ss-muted'}">${fARSK(r.perdida_cedol_acum || 0, true)}</span><span class="ss-sub-val">${fPct(pPct, false)} s/fact. acum.</span></td>
-        <td class="num">${fARSK(r.fact_nuevo)}<span class="ss-sub-val">${fARS(r.prom_nuevo)}/env</span></td>
+        <td class="num"><strong>${fARSK(r.fact_acum || 0)}</strong><span class="ss-sub-val">Obj. CEDOL: ${fARSK(objVal)}</span></td>
+        <td class="num"><span class="${pVal > 0 ? 'ss-neg' : 'ss-muted'}">${fARSK(pVal)}</span><span class="ss-sub-val">${fPct(pPct, false)} s/fact. acum.</span></td>
       </tr>`;
     }).join('');
 
     document.getElementById('ssModalBody').innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;font-size:12px;">
-        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);"><div class="ss-muted">Fact. Acumulada (Base → Nov)</div><strong style="font-size:15px;">${fARSK(totFactAcum)}</strong><span class="ss-sub-val">${fInt(totEnvAcum)} envíos acum.</span></div>
+        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);"><div class="ss-muted">Fact. Acumulada (Base → Nov 2026)</div><strong style="font-size:15px;">${fARSK(totFactAcum)}</strong><span class="ss-sub-val">${fInt(totEnvAcum)} envíos acum.</span></div>
+        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);"><div class="ss-muted">Fact. Objetivo CEDOL (Acum.)</div><strong style="font-size:15px;">${fARSK(totObjCed)}</strong><span class="ss-sub-val">Ajustando con CEDOL desde base</span></div>
         <div style="background:#fef2f2;padding:10px;border-radius:8px;border:1px solid #fecaca;"><div class="ss-muted" style="color:#991b1b;">Pérdida Total vs. CEDOL</div><strong style="font-size:15px;color:#dc2626;">${fARSK(totPerdCed)}</strong><span class="ss-sub-val" style="color:#991b1b;">${fPct(totPerdPct, false)} sobre fact. acumulada</span></div>
-        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);"><div class="ss-muted">Nov Actual → Tar. Nuevo</div><strong style="font-size:14px;">${fARSK(totNovAct)} → ${fARSK(totNovNew)}</strong><span class="ss-sub-val" style="color:#059669;">${fARSK(totNovNew - totNovAct, true)} / mes</span></div>
       </div>
-      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Ordenado por <strong>mayor pérdida acumulada vs. CEDOL</strong>. Hacé clic en un cliente para ver su evolución mensual Ene→Dic.</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Solo datos <strong>2026</strong> · Ordenado por <strong>mayor pérdida acumulada vs. CEDOL</strong>. Hacé clic en un cliente para ver su evolución mensual Ene→Dic 2026.</div>
       <div style="max-height:52vh;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">
         <table style="width:100%;border-collapse:collapse;font-size:12px;">
           <thead><tr>
             <th>Cliente</th>
-            <th class="num">${bucket.key === 0 ? 'Base' : 'Últ. Suba'}</th>
+            <th class="num">${bucket.key === 0 ? 'Base (2026)' : 'Últ. Suba (2026)'}</th>
             <th class="num">Envíos Acum.</th>
             <th class="num">Fact. Acumulada</th>
             <th class="num">Pérdida vs. CEDOL</th>
-            <th class="num">Tar. Nuevo (Nov)</th>
           </tr></thead>
           <tbody id="ssBucketTbody">${rowsHtml}</tbody>
         </table>
